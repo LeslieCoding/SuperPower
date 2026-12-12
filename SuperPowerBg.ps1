@@ -20,6 +20,10 @@ if ($mode -eq 'setup') {
 }
 
 if ($mode -eq 'on') {
+    foreach ($taskName in @('EX1Autostart', 'EX1SilentStart', 'EX1Watchdog')) {
+        Disable-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue | Out-Null
+    }
+    Get-Process -Name ex1, xray, mihomo -ErrorAction SilentlyContinue | Stop-Process -Force
     $state = @{}
     if (Test-Path $stateFile) {
         foreach ($line in Get-Content $stateFile) {
