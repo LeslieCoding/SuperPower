@@ -4,6 +4,7 @@ $root = Join-Path $env:LOCALAPPDATA 'SuperPower'
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 $services = @('SysMain', 'DiagTrack', 'DoSvc', 'UsoSvc', 'WSAIFabricSvc', 'TrkWks')
 $stateFile = Join-Path $root 'bgstate.txt'
+$startTypeFile = Join-Path $root 'bgstarttype.txt'
 $doneFile = Join-Path $root 'bgdone.txt'
 $logFile = Join-Path $root 'bg.log'
 $mode = ((Get-Content (Join-Path $root 'bgmode.txt') -Raw) -replace '\s', '')
@@ -24,10 +25,17 @@ if ($mode -eq 'on') {
         Disable-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue | Out-Null
     }
     Get-Process -Name ex1, xray, mihomo -ErrorAction SilentlyContinue | Stop-Process -Force
+
     $state = @{}
     if (Test-Path $stateFile) {
         foreach ($line in Get-Content $stateFile) {
             if ($line -match '^(.+)=(True|False)$') { $state[$Matches[1]] = ($Matches[2] -eq 'True') }
+        }
+    }
+    $startTypes = @{}
+    if (Test-Path $startTypeFile) {
+        foreach ($line in Get-Content $startTypeFile) {
+            if ($line -match '^(.+)=(Automatic|Manual|Disabled)$') { $startTypes[$Matches[1]] = $Matches[2] }
         }
     }
     foreach ($name in $services) {
@@ -35,24 +43,39 @@ if ($mode -eq 'on') {
         if ($svc) {
             if ($svc.Status -eq 'Running') { $state[$name] = $true }
             elseif (-not $state.ContainsKey($name)) { $state[$name] = $false }
+            if (-not $startTypes.ContainsKey($name)) { $startTypes[$name] = [string]$svc.StartType }
         }
     }
     $lines = @()
     foreach ($key in $state.Keys) { $lines += ($key + '=' + [bool]$state[$key]) }
     Set-Content -Path $stateFile -Value $lines -Encoding ASCII
+    $typeLines = @()
+    foreach ($key in $startTypes.Keys) { $typeLines += ($key + '=' + $startTypes[$key]) }
+    Set-Content -Path $startTypeFile -Value $typeLines -Encoding ASCII
     foreach ($name in $services) {
+        Set-Service -Name $name -StartupType Disabled
         Stop-Service -Name $name -Force
     }
 }
 elseif ($mode -eq 'off') {
+    $state = @{}
     if (Test-Path $stateFile) {
         foreach ($line in Get-Content $stateFile) {
-            if ($line -match '^(.+)=True$') {
-                Start-Service -Name $Matches[1]
+            if ($line -match '^(.+)=(True|False)$') { $state[$Matches[1]] = ($Matches[2] -eq 'True') }
+        }
+    }
+    if (Test-Path $startTypeFile) {
+        foreach ($line in Get-Content $startTypeFile) {
+            if ($line -match '^(.+)=(Automatic|Manual|Disabled)$') {
+                Set-Service -Name $Matches[1] -StartupType $Matches[2]
             }
         }
-        Remove-Item -Path $stateFile -Force
     }
+    foreach ($key in $state.Keys) {
+        if ($state[$key]) { Start-Service -Name $key }
+    }
+    Remove-Item -Path $stateFile -Force
+    Remove-Item -Path $startTypeFile -Force
 }
 
 $result = @()
