@@ -15,7 +15,7 @@
 
 ## 使用
 
-1. 运行 `SuperPower.exe`
+1. 运行 `SuperPower.exe`（也可直接下载 [Releases](https://github.com/LeslieCoding/SuperPower/releases) 中的版本）
 2. 打开「超级省电模式」开关
 3. 第一次使用后台暂停功能需要管理员授权：右键 `Setup-BackgroundTask.ps1`，选择「使用 PowerShell 运行」，创建无触发器的计划任务 `SuperPowerBackground`
 
