@@ -8,6 +8,17 @@ $doneFile = Join-Path $root 'bgdone.txt'
 $logFile = Join-Path $root 'bg.log'
 $mode = ((Get-Content (Join-Path $root 'bgmode.txt') -Raw) -replace '\s', '')
 
+if ($mode -eq 'setup') {
+    try {
+        & 'D:\SoftWare\SuperPower\Setup-Autostart.ps1' *> (Join-Path $root 'setup.log')
+    }
+    catch {
+        ($_ | Out-String) | Add-Content -Path (Join-Path $root 'setup.log')
+    }
+    Set-Content -Path $doneFile -Value ('setup;done;' + [DateTime]::Now.Ticks) -Encoding ASCII
+    exit 0
+}
+
 if ($mode -eq 'on') {
     $state = @{}
     if (Test-Path $stateFile) {
