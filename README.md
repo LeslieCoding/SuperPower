@@ -11,6 +11,8 @@
 - 暂停 6 项后台系统服务：`SysMain`、`DiagTrack`、`DoSvc`、`UsoSvc`、`WSAIFabricSvc`、`TrkWks`，退出时按开启前状态恢复
 - Word / Excel / PowerPoint 提升到 AboveNormal 优先级，输入与计算保持跟手
 - 两个开关：主模式 + 后台服务暂停；后台开关默认开启，选择记忆在注册表
+- 在控制面板或设置里切换电源方案时，界面与后台服务会自动跟随同步
+- 后台服务若被 Windows 重新拉起，状态会显示实际暂停数量
 - 白底红色开关 UI，适配 100% / 125% / 150% DPI
 
 ## 使用

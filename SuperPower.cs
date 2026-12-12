@@ -5,8 +5,15 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
+using System.ServiceProcess;
 using System.Windows.Forms;
 using Microsoft.Win32;
+
+[assembly: System.Reflection.AssemblyTitle("SuperPower")]
+[assembly: System.Reflection.AssemblyDescription("Windows super power saving mode")]
+[assembly: System.Reflection.AssemblyProduct("SuperPower")]
+[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.1.0")]
 
 namespace SuperPower
 {
@@ -189,6 +196,10 @@ namespace SuperPower
         }
         private static readonly Color Ink = Color.FromArgb(22, 22, 22);
         private static readonly Color Muted = Color.FromArgb(122, 122, 122);
+        private static readonly string[] BgServiceNames =
+        {
+            "SysMain", "DiagTrack", "DoSvc", "UsoSvc", "WSAIFabricSvc", "TrkWks"
+        };
 
         private readonly float scale;
         private RoundedPanel card;
@@ -200,6 +211,7 @@ namespace SuperPower
         private ToggleSwitch modeSwitch;
         private ToggleSwitch bgSwitch;
         private Label bgStatusLabel;
+        private ToolTip tip;
         private Timer stateTimer;
         private Timer bgTimer;
         private string bgMode = "off";
@@ -207,6 +219,8 @@ namespace SuperPower
         private long bgRequestTicks;
         private int bgTimerTicks;
         private bool bgPreference = true;
+        private bool? lastModeOn;
+        private bool bgError;
         private bool busy;
 
         public MainForm()
@@ -355,6 +369,11 @@ namespace SuperPower
                 else BeginBackground("off");
             };
             optionCard.Controls.Add(bgSwitch);
+
+            tip = new ToolTip();
+            string serviceTip = "暂停：" + string.Join("、", BgServiceNames);
+            tip.SetToolTip(bgStatusLabel, serviceTip);
+            tip.SetToolTip(bgSwitch, serviceTip);
 
             Button settingsButton = new Button();
             settingsButton.Text = "打开 Windows 电源设置  ›";
@@ -612,11 +631,13 @@ namespace SuperPower
             bgRequestTicks = DateTime.Now.Ticks;
             if (!StartBackgroundTask(mode))
             {
+                bgError = true;
                 bgStateText = string.Empty;
                 bgStatusLabel.ForeColor = Color.FromArgb(190, 90, 90);
                 bgStatusLabel.Text = "服务任务不可用（缺少管理员授权）";
                 return;
             }
+            bgError = false;
             bgStatusLabel.ForeColor = Muted;
             bgStatusLabel.Text = mode == "on" ? "正在暂停系统服务…" : "正在恢复系统服务…";
             bgTimerTicks = 0;
@@ -637,6 +658,7 @@ namespace SuperPower
                         long.TryParse(parts[parts.Length - 1], out ticks) && ticks >= bgRequestTicks)
                     {
                         bgTimer.Stop();
+                        bgError = false;
                         if (bgMode == "on")
                         {
                             int stopped = 0;
@@ -712,6 +734,27 @@ namespace SuperPower
             }
         }
 
+        private static int RunningBgServices()
+        {
+            int running = 0;
+            foreach (string name in BgServiceNames)
+            {
+                try
+                {
+                    using (ServiceController controller = new ServiceController(name))
+                    {
+                        if (controller.Status != ServiceControllerStatus.Stopped &&
+                            controller.Status != ServiceControllerStatus.StopPending)
+                        {
+                            running++;
+                        }
+                    }
+                }
+                catch { }
+            }
+            return running;
+        }
+
         private void RefreshState(bool updateVisuals)
         {
             bool on = IsSuperActive();
@@ -728,6 +771,19 @@ namespace SuperPower
                 return;
             }
 
+            if (lastModeOn.HasValue && lastModeOn.Value != on && !bgTimer.Enabled)
+            {
+                if (on)
+                {
+                    if (bgPreference) BeginBackground("on");
+                }
+                else
+                {
+                    BeginBackground("off");
+                }
+            }
+            lastModeOn = on;
+
             statusLabel.Text = on ? "已开启" : "未开启";
             planLabel.Text = "电源方案：" + (on ? "超级省电" : "最佳能效");
             batteryLabel.Text = "电池 " + percentText + " · " + line;
@@ -739,13 +795,31 @@ namespace SuperPower
             if (on)
             {
                 bgSwitch.Checked = bgPreference;
-                bgStatusLabel.Text = bgPreference
-                    ? (bgStateText.Length > 0 ? bgStateText : "准备暂停系统服务…")
-                    : "已关闭，不暂停系统服务";
+                if (!bgPreference)
+                {
+                    bgStatusLabel.Text = "已关闭，不暂停系统服务";
+                }
+                else if (bgError)
+                {
+                    bgStatusLabel.Text = "服务任务不可用（缺少管理员授权）";
+                }
+                else
+                {
+                    if (bgStateText.StartsWith("已暂停", StringComparison.Ordinal) && !bgTimer.Enabled)
+                    {
+                        int running = RunningBgServices();
+                        int stopped = BgServiceNames.Length - running;
+                        bgStateText = running == 0
+                            ? "已暂停 " + BgServiceNames.Length + " 项系统服务 · 退出时自动恢复"
+                            : "已暂停 " + stopped + "/" + BgServiceNames.Length + " 项 · " + running + " 项被系统重启";
+                    }
+                    bgStatusLabel.Text = bgStateText.Length > 0 ? bgStateText : "准备暂停系统服务…";
+                }
             }
             else
             {
                 bgSwitch.Checked = false;
+                bgError = false;
                 bgStateText = string.Empty;
                 bgStatusLabel.Text = bgTimer.Enabled ? "正在恢复系统服务…" : "系统服务正常运行";
             }
