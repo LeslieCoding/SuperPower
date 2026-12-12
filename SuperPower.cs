@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -12,8 +13,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("SuperPower")]
 [assembly: System.Reflection.AssemblyDescription("Windows super power saving mode")]
 [assembly: System.Reflection.AssemblyProduct("SuperPower")]
-[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.2.0")]
 
 namespace SuperPower
 {
@@ -184,6 +185,8 @@ namespace SuperPower
         private static extern uint PowerSetActiveScheme(IntPtr userRootPowerKey, ref Guid schemeGuid);
         [DllImport("kernel32.dll")]
         private static extern IntPtr LocalFree(IntPtr hMem);
+        [DllImport("wininet.dll", SetLastError = true)]
+        private static extern bool InternetSetOption(IntPtr hInternet, int dwOption, IntPtr lpBuffer, int dwBufferLength);
 
         private static string BgRoot
         {
@@ -199,6 +202,14 @@ namespace SuperPower
         private static readonly string[] BgServiceNames =
         {
             "SysMain", "DiagTrack", "DoSvc", "UsoSvc", "WSAIFabricSvc", "TrkWks"
+        };
+        private static readonly string[] BgProcessNames =
+        {
+            "ex1", "mihomo", "xray", "verge-mihomo", "clash-verge", "ProxyOne",
+            "windhawk", "pythonw", "AutoHotkey64", "AutoHotkeyU64", "AutoHotkey",
+            "Snipaste", "IDMan", "Everything", "TranslucentTB",
+            "OneDrive", "Dropbox", "GoogleDriveFS", "Motrix",
+            "Steam", "EpicGamesLauncher", "Battle.net"
         };
 
         private readonly float scale;
@@ -221,6 +232,7 @@ namespace SuperPower
         private bool bgPreference = true;
         private bool? lastModeOn;
         private bool bgError;
+        private int killedCount;
         private bool busy;
 
         public MainForm()
@@ -340,7 +352,7 @@ namespace SuperPower
             optionCard.Controls.Add(divider);
 
             Label bgTitle = new Label();
-            bgTitle.Text = "暂停后台系统服务";
+            bgTitle.Text = "关闭后台程序与服务";
             bgTitle.Font = new Font("Microsoft YaHei UI", 10F);
             bgTitle.ForeColor = Ink;
             bgTitle.BackColor = Color.Transparent;
@@ -371,7 +383,7 @@ namespace SuperPower
             optionCard.Controls.Add(bgSwitch);
 
             tip = new ToolTip();
-            string serviceTip = "暂停：" + string.Join("、", BgServiceNames);
+            string serviceTip = "暂停：" + string.Join("、", BgServiceNames) + "\n并关闭 EX1、Windhawk、语音输入、IDM 等后台程序";
             tip.SetToolTip(bgStatusLabel, serviceTip);
             tip.SetToolTip(bgSwitch, serviceTip);
 
@@ -666,15 +678,18 @@ namespace SuperPower
                             {
                                 if (parts[i].EndsWith("=Stopped", StringComparison.OrdinalIgnoreCase)) stopped++;
                             }
+                            string suffix = killedCount > 0
+                                ? " · 关闭 " + killedCount + " 个程序"
+                                : " · 退出时自动恢复";
                             bgStateText = stopped > 0
-                                ? "已暂停 " + stopped + " 项系统服务 · 退出时自动恢复"
+                                ? "已暂停 " + stopped + " 项服务" + suffix
                                 : "没有可暂停的系统服务";
                         }
                         else
                         {
                             bgStateText = string.Empty;
                             bgStatusLabel.Text = IsSuperActive() && !bgPreference
-                                ? "已关闭，不暂停系统服务"
+                                ? "已关闭，后台保持正常运行"
                                 : "系统服务正常运行";
                             return;
                         }
@@ -698,7 +713,15 @@ namespace SuperPower
             System.Threading.Thread.Sleep(350);
             WriteBrightness(40);
             BoostOffice(true);
-            if (bgPreference) BeginBackground("on");
+            if (bgPreference)
+            {
+                killedCount = KillUserBackgroundProcesses();
+                BeginBackground("on");
+            }
+            else
+            {
+                killedCount = 0;
+            }
         }
 
         private void TurnOff()
@@ -707,6 +730,7 @@ namespace SuperPower
             System.Threading.Thread.Sleep(350);
             WriteBrightness(LoadSavedBrightness());
             BoostOffice(false);
+            killedCount = 0;
             BeginBackground("off");
         }
 
@@ -732,6 +756,81 @@ namespace SuperPower
                 modeSwitch.Enabled = true;
                 RefreshState(true);
             }
+        }
+
+        private static bool IsNightWindow()
+        {
+            int hour = DateTime.Now.Hour;
+            return hour >= 22 || hour < 8;
+        }
+
+        private int KillUserBackgroundProcesses()
+        {
+            int killed = 0;
+            bool night = IsNightWindow();
+            List<string> names = new List<string>();
+            foreach (Process p in Process.GetProcesses())
+            {
+                try
+                {
+                    string name = p.ProcessName;
+                    bool matched = false;
+                    foreach (string target in BgProcessNames)
+                    {
+                        if (string.Equals(name, target, StringComparison.OrdinalIgnoreCase))
+                        {
+                            matched = true;
+                            break;
+                        }
+                    }
+                    if (!matched && name.StartsWith("GameViewer", StringComparison.OrdinalIgnoreCase)) matched = true;
+                    if (!matched) continue;
+                    if (name.Equals("GameViewerService", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (night && name.StartsWith("GameViewer", StringComparison.OrdinalIgnoreCase)) continue;
+                    p.Kill();
+                    killed++;
+                    names.Add(name);
+                }
+                catch { }
+                finally { p.Dispose(); }
+            }
+            bool killedProxy = names.Exists(delegate(string n)
+            {
+                return string.Equals(n, "ex1", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(n, "xray", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(n, "mihomo", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(n, "verge-mihomo", StringComparison.OrdinalIgnoreCase);
+            });
+            if (killedProxy)
+            {
+                DisableDeadProxy();
+            }
+            try
+            {
+                File.AppendAllText(Path.Combine(BgRoot, "process.log"),
+                    DateTime.Now.ToString("s") + " killed=" + killed + " " +
+                    string.Join(",", names.ToArray()) + Environment.NewLine);
+            }
+            catch { }
+            return killed;
+        }
+
+        private static void DisableDeadProxy()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Internet Settings", true))
+                {
+                    if (key == null) return;
+                    object server = key.GetValue("ProxyServer");
+                    if (server == null || server.ToString().IndexOf("10808", StringComparison.Ordinal) < 0) return;
+                    key.SetValue("ProxyEnable", 0, RegistryValueKind.DWord);
+                }
+                InternetSetOption(IntPtr.Zero, 39, IntPtr.Zero, 0);
+                InternetSetOption(IntPtr.Zero, 37, IntPtr.Zero, 0);
+            }
+            catch { }
         }
 
         private static int RunningBgServices()
@@ -775,10 +874,15 @@ namespace SuperPower
             {
                 if (on)
                 {
-                    if (bgPreference) BeginBackground("on");
+                    if (bgPreference)
+                    {
+                        killedCount = KillUserBackgroundProcesses();
+                        BeginBackground("on");
+                    }
                 }
                 else
                 {
+                    killedCount = 0;
                     BeginBackground("off");
                 }
             }
@@ -797,7 +901,7 @@ namespace SuperPower
                 bgSwitch.Checked = bgPreference;
                 if (!bgPreference)
                 {
-                    bgStatusLabel.Text = "已关闭，不暂停系统服务";
+                    bgStatusLabel.Text = "已关闭，后台保持正常运行";
                 }
                 else if (bgError)
                 {
@@ -809,8 +913,11 @@ namespace SuperPower
                     {
                         int running = RunningBgServices();
                         int stopped = BgServiceNames.Length - running;
+                        string suffix = killedCount > 0
+                            ? " · 关闭 " + killedCount + " 个程序"
+                            : " · 退出时自动恢复";
                         bgStateText = running == 0
-                            ? "已暂停 " + BgServiceNames.Length + " 项系统服务 · 退出时自动恢复"
+                            ? "已暂停 " + BgServiceNames.Length + " 项服务" + suffix
                             : "已暂停 " + stopped + "/" + BgServiceNames.Length + " 项 · " + running + " 项被系统重启";
                     }
                     bgStatusLabel.Text = bgStateText.Length > 0 ? bgStateText : "准备暂停系统服务…";
