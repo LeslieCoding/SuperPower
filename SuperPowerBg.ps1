@@ -9,6 +9,18 @@ $doneFile = Join-Path $root 'bgdone.txt'
 $logFile = Join-Path $root 'bg.log'
 $mode = ((Get-Content (Join-Path $root 'bgmode.txt') -Raw) -replace '\s', '')
 
+if ($mode -eq 'deep') {
+    & 'D:\SoftWare\SuperPower\DeepClean.ps1' *> (Join-Path $root 'deep.log')
+    Set-Content -Path $doneFile -Value ('deep;done;' + [DateTime]::Now.Ticks) -Encoding ASCII
+    exit 0
+}
+
+if ($mode -eq 'deeprestore') {
+    & 'D:\SoftWare\SuperPower\Restore-DeepClean.ps1' *> (Join-Path $root 'deeprestore.log')
+    Set-Content -Path $doneFile -Value ('deeprestore;done;' + [DateTime]::Now.Ticks) -Encoding ASCII
+    exit 0
+}
+
 if ($mode -eq 'setup') {
     try {
         & 'D:\SoftWare\SuperPower\Setup-Autostart.ps1' *> (Join-Path $root 'setup.log')
