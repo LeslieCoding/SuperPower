@@ -10,7 +10,7 @@
 - 屏幕亮度切到 40%，退出时恢复原亮度
 - 暂停 6 项后台系统服务：`SysMain`、`DiagTrack`、`DoSvc`、`UsoSvc`、`WSAIFabricSvc`、`TrkWks`；暂停时同时把启动类型改为 Disabled，退出时恢复原启动类型和运行状态
 - `DoSvc` 受 Windows 服务保护，启动类型无法修改，只能停止，可能被系统重新拉起；界面会显示实际暂停数量，重新开关模式即可再停一次
-- 关闭用户后台程序：EX1 / xray / mihomo、Windhawk、语音输入（pythonw / AutoHotkey）、IDM、Snipaste、Everything、OneDrive、Steam 等；Word / Excel / PowerPoint 不在关闭范围
+- 关闭用户后台程序：EX1 / xray / mihomo、Windhawk、语音输入（pythonw / AutoHotkey）、QQ / 微信、DingTalk、夸克网盘、IDM、Snipaste、Everything、OneDrive、Steam 等；Word / Excel / PowerPoint 不在关闭范围
 - 关闭 EX1 时同步关闭系统代理，避免留下指向 10808 的死代理
 - Word / Excel / PowerPoint 提升到 AboveNormal 优先级，输入与计算保持跟手
 - 两个开关：主模式 + 关闭后台程序与服务；后台开关默认开启，选择记忆在注册表

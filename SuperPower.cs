@@ -13,8 +13,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("SuperPower")]
 [assembly: System.Reflection.AssemblyDescription("Windows super power saving mode")]
 [assembly: System.Reflection.AssemblyProduct("SuperPower")]
-[assembly: System.Reflection.AssemblyVersion("1.0.2.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.2.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.3.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.3.0")]
 
 namespace SuperPower
 {
@@ -209,7 +209,9 @@ namespace SuperPower
             "windhawk", "pythonw", "AutoHotkey64", "AutoHotkeyU64", "AutoHotkey",
             "Snipaste", "IDMan", "Everything", "TranslucentTB",
             "OneDrive", "Dropbox", "GoogleDriveFS", "Motrix",
-            "Steam", "EpicGamesLauncher", "Battle.net"
+            "Steam", "EpicGamesLauncher", "Battle.net",
+            "QQ", "QQEX", "QQProtect", "WeChat", "Weixin", "WeChatAppEx",
+            "DingTalk", "quark_cloud_drive"
         };
 
         private readonly float scale;

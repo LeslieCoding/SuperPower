@@ -195,7 +195,8 @@ Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explo
 # ---------- processes ----------
 $killNames = @(
     'Widgets', 'WidgetsPlatformRuntime', 'TabTip', 'DingTalk', 'quark_cloud_drive',
-    'GameBar', 'XboxGameBarWidgets', 'YourPhone', 'PhoneExperienceHost', 'Copilot'
+    'GameBar', 'XboxGameBarWidgets', 'YourPhone', 'PhoneExperienceHost', 'Copilot',
+    'QQ', 'QQEX', 'QQProtect', 'WeChat', 'Weixin', 'WeChatAppEx', 'DingTalk', 'quark_cloud_drive'
 )
 $killed = @()
 foreach ($name in $killNames) {
