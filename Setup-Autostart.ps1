@@ -48,20 +48,41 @@ if ($proxy.ProxyServer -and $proxy.ProxyServer -like '*10808*') {
 }
 
 function Register-GameViewerTask {
-    param([string]$Name, [string]$At, [string]$Script)
+    param([string]$Name, [string]$At, [string]$Script, [switch]$Wake)
     $action = New-ScheduledTaskAction -Execute 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' `
         -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $Script + '"')
     $trigger = New-ScheduledTaskTrigger -Daily -At $At
-    $settings = New-ScheduledTaskSettingsSet -Hidden -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-        -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -StartWhenAvailable
+    $settingsArgs = @{
+        Hidden = $true
+        AllowStartIfOnBatteries = $true
+        DontStopIfGoingOnBatteries = $true
+        ExecutionTimeLimit = [TimeSpan]::Zero
+        MultipleInstances = 'IgnoreNew'
+        StartWhenAvailable = $true
+    }
+    if ($Wake) { $settingsArgs['WakeToRun'] = $true }
+    $settings = New-ScheduledTaskSettingsSet @settingsArgs
     $principal = New-ScheduledTaskPrincipal -UserId ($env:USERDOMAIN + '\' + $env:USERNAME) `
         -LogonType Interactive -RunLevel Highest
     Register-ScheduledTask -TaskName $Name -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
     $log += 'registered task: ' + $Name + ' at ' + $At
 }
 
-Register-GameViewerTask 'GameViewerNightStart' '22:00' 'D:\SoftWare\GameViewer\config\night-start.ps1'
+Register-GameViewerTask 'GameViewerNightStart' '22:00' 'D:\SoftWare\GameViewer\config\night-start.ps1' -Wake
 Register-GameViewerTask 'GameViewerDayStop' '08:00' 'D:\SoftWare\GameViewer\config\day-stop.ps1'
+
+$keepUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+$gvKeep = Get-ScheduledTask -TaskName 'GameViewerKeepAlive' -ErrorAction SilentlyContinue
+if ($gvKeep) {
+    try {
+        $keepPrincipal = New-ScheduledTaskPrincipal -UserId $keepUser -LogonType Interactive -RunLevel Highest
+        Set-ScheduledTask -TaskName 'GameViewerKeepAlive' -Principal $keepPrincipal -ErrorAction Stop | Out-Null
+        $log += 'GameViewerKeepAlive runlevel: Highest'
+    }
+    catch {
+        $log += 'GameViewerKeepAlive runlevel failed: ' + $_.Exception.Message
+    }
+}
 
 $killNames = @('windhawk', 'pythonw', 'AutoHotkey64', 'AutoHotkeyU64', 'AutoHotkey',
     'Snipaste', 'IDMan', 'Everything', 'TranslucentTB', 'ProxyOne', 'mihomo', 'xray', 'ex1')
@@ -74,6 +95,7 @@ $hour = (Get-Date).Hour
 if (-not ($hour -ge 22 -or $hour -lt 8)) {
     Get-Process -Name GameViewer, GameViewerServer, GameViewerHealthd -ErrorAction SilentlyContinue |
         Stop-Process -Force
+    Stop-Service -Name GameViewerService -Force -ErrorAction SilentlyContinue
     $log += 'closed GameViewer (daytime)'
 } else {
     $log += 'GameViewer kept running (night window)'
