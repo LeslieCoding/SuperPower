@@ -20,10 +20,10 @@
 
 ## 悠悠远程（UU）定时
 
-- 每天 **22:00** 自动启动 UU 远程，**08:00** 自动关闭
-- 夜间窗口为 22:00–08:00，其余时间保持关闭
+- 每天 **20:30** 自动启动 UU 远程，**08:00** 自动关闭
+- 夜间窗口为 20:30–08:00，其余时间保持关闭
 - `GameViewerService` 改为手动启动，不再随开机启动
-- `GameViewerNightStart` 开启 WakeToRun：电脑睡眠时会在 21:59:30 被唤醒，22:00 启动 UU；电源方案 AC/DC 的唤醒定时器已启用
+- `GameViewerNightStart` 开启 WakeToRun：电脑睡眠时会在 20:29:30 被唤醒，20:30 启动 UU；电源方案 AC/DC 的唤醒定时器已启用
 - 10 分钟一次的 `GameViewerKeepAlive` 以最高权限运行：白天会停掉 UU 进程和 `GameViewerService`，夜间会启动服务并保活
 - `night-start.ps1` / `day-stop.ps1` 带时间守卫，错过后不会在错误时间启动或关闭 UU
 - 夜间打开超级省电模式时不会关闭 UU 远程

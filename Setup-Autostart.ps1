@@ -68,7 +68,7 @@ function Register-GameViewerTask {
     $log += 'registered task: ' + $Name + ' at ' + $At
 }
 
-Register-GameViewerTask 'GameViewerNightStart' '22:00' 'D:\SoftWare\GameViewer\config\night-start.ps1' -Wake
+Register-GameViewerTask 'GameViewerNightStart' '20:30' 'D:\SoftWare\GameViewer\config\night-start.ps1' -Wake
 Register-GameViewerTask 'GameViewerDayStop' '08:00' 'D:\SoftWare\GameViewer\config\day-stop.ps1'
 
 $keepUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
@@ -91,8 +91,8 @@ foreach ($name in $killNames) {
 }
 $log += 'stopped user background processes'
 
-$hour = (Get-Date).Hour
-if (-not ($hour -ge 22 -or $hour -lt 8)) {
+$t = (Get-Date).TimeOfDay
+if (-not (($t -ge [TimeSpan]'20:30:00') -or ($t -lt [TimeSpan]'08:00:00'))) {
     Get-Process -Name GameViewer, GameViewerServer, GameViewerHealthd -ErrorAction SilentlyContinue |
         Stop-Process -Force
     Stop-Service -Name GameViewerService -Force -ErrorAction SilentlyContinue
