@@ -47,9 +47,9 @@ Windows 设置页是系统签名应用，无法插入第三方入口；电源方
 
 ## 深度清理（可选）
 
-`DeepClean.ps1` 会停用 51 项非必要服务和 25 项计划任务，关闭 UWP 后台、Widgets、Copilot、GameDVR 与遥测，并清理自启动审批项；`Restore-DeepClean.ps1` 用于恢复。两个脚本都需要管理员权限，可通过 `SuperPowerBackground` 任务或管理员 PowerShell 运行。
+`DeepClean.ps1` 会停用一批非必要服务和 25 项计划任务，关闭 UWP 后台、Widgets、Copilot、GameDVR 与遥测，并清理自启动审批项；相机相关的 `FrameServer`、`FrameServerMonitor`、`LicenseManager`、`InstallService`、`ClipSVC` 保持 Manual 按需启动，不会被禁用。`Fix-Camera.ps1` 用于恢复相机服务，`Restore-DeepClean.ps1` 用于整体恢复。两个脚本都需要管理员权限，可通过 `SuperPowerBackground` 任务或管理员 PowerShell 运行。
 
-保留音频、蓝牙、WLAN、打印、显示/触摸板、Defender、Office 服务、Kimi 和 UU 夜间。`DoSvc` 与 `ClipSVC` 受 Windows 保护，只能停止，不能禁用。
+保留音频、蓝牙、WLAN、打印、显示/触摸板、相机、Defender、Office 服务、Kimi 和 UU 夜间。`DoSvc` 与 `ClipSVC` 受 Windows 保护，只能停止，不能禁用。
 
 ## 构建
 

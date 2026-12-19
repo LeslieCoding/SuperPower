@@ -15,11 +15,11 @@ $disableServices = @(
     'WpnService', 'DPS', 'DusmSvc', 'whesvc', 'PcaSvc', 'InventorySvc', 'LanmanServer',
     'SSDPSRV', 'upnphost', 'FDResPub', 'fdPHost', 'SNMPTRAP', 'QWAVE', 'lmhosts', 'HvHost',
     'SensorService', 'lfsvc', 'seclogon', 'DsSvc', 'WdiSystemHost', 'WdiServiceHost', 'WerSvc',
-    'DsmSvc', 'FrameServer', 'WpcMonSvc', 'RetailDemo', 'MapsBroker', 'WalletService', 'PhoneSvc',
+    'DsmSvc', 'WpcMonSvc', 'RetailDemo', 'MapsBroker', 'WalletService', 'PhoneSvc',
     'SharedAccess', 'SstpSvc', 'RasMan', 'XboxGipSvc', 'XblAuthManager', 'XblGameSave', 'XboxNetApiSvc',
-    'CDPSvc', 'wlidsvc', 'logi_lamparray_service', 'InstallService', 'ClipSVC', 'LicenseManager'
+    'CDPSvc', 'wlidsvc', 'logi_lamparray_service'
 )
-$manualServices = @('wuauserv', 'BITS')
+$manualServices = @('wuauserv', 'BITS', 'FrameServer', 'FrameServerMonitor', 'InstallService', 'ClipSVC', 'LicenseManager')
 $stopOnlyServices = @('DoSvc')
 $stopPatterns = @(
     'WpnUserService*', 'CDPUserSvc*', 'DevicesFlowUserSvc*', 'PimIndexMaintenanceSvc*',
