@@ -18,20 +18,18 @@
 - 后台服务若被 Windows 重新拉起，状态会显示实际暂停数量
 - 白底红色开关 UI，适配 100% / 125% / 150% DPI
 
-## 悠悠远程（UU）定时
+## 悠悠远程（UU）24 小时运行
 
-- 每天 **20:30** 自动启动 UU 远程，**08:00** 自动关闭
-- 夜间窗口为 20:30–08:00，其余时间保持关闭
-- `GameViewerService` 改为手动启动，不再随开机启动
-- `GameViewerNightStart` 开启 WakeToRun：电脑睡眠时会在 20:29:30 被唤醒，20:30 启动 UU；电源方案 AC/DC 的唤醒定时器已启用
-- 10 分钟一次的 `GameViewerKeepAlive` 以最高权限运行：白天会停掉 UU 进程和 `GameViewerService`，夜间会启动服务并保活
-- `night-start.ps1` / `day-stop.ps1` 带时间守卫，错过后不会在错误时间启动或关闭 UU
-- 夜间打开超级省电模式时不会关闭 UU 远程
-- 电脑如果是**关机**而不是睡眠，无法唤醒，UU 不会自动启动；需要保持睡眠/休眠状态
+- UU 远程 24 小时保持运行，不再按 20:30 / 08:00 定时开关
+- `GameViewerService` 为 Automatic，开机即启动；`\GameViewer` 登录任务负责启动应用
+- `GameViewerKeepAlive` 每 10 分钟以最高权限保活，无条件启动服务和应用
+- 原 `GameViewerNightStart` / `GameViewerDayStop` 已禁用，不再有唤醒定时器
+- 超级省电模式的进程清理始终跳过 GameViewer
+- 电脑关机时 UU 无法运行；UU 运行时通过“防止电脑休眠”保持系统唤醒
 
 ## 自启动
 
-已关闭 EX1（含看门狗）、Windhawk、voice-input、TranslucentTB、UU 远程登录自启、IDM 开机启动等；Kimi 的每周自动更新任务保留。需要用时手动打开对应软件即可。
+已关闭 EX1（含看门狗、TUN Worker）、Windhawk、voice-input、TranslucentTB、IDM 开机启动、Office 更新/性能任务、Xbox 存档、Store 更新扫描、DirectX DB 更新、PCR 固件更新、触摸板同步、SoftLanding、Kimi 自动更新等；保留 SecurityHealth、Realtek 音频任务、Office ClickToRun 服务监控和 UU 24 小时运行。需要用时手动打开对应软件即可。
 
 ## 使用
 
@@ -39,7 +37,7 @@
 2. 打开「超级省电模式」开关
 3. 第一次使用需要管理员授权：
    - 右键 `Setup-BackgroundTask.ps1` → 使用 PowerShell 运行，创建后台服务任务
-   - 右键 `Setup-Autostart.ps1` → 使用 PowerShell 运行，关闭自启动并创建 UU 远程定时任务
+   - 右键 `Setup-Autostart.ps1` → 使用 PowerShell 运行，关闭自启动并启用 UU 24 小时运行
 
 Windows 设置页是系统签名应用，无法插入第三方入口；电源方案可在「控制面板 → 电源选项」或 `powercfg.cpl` 中直接选择。
 
@@ -49,7 +47,7 @@ Windows 设置页是系统签名应用，无法插入第三方入口；电源方
 
 `DeepClean.ps1` 会停用一批非必要服务和 25 项计划任务，关闭 UWP 后台、Widgets、Copilot、GameDVR 与遥测，并清理自启动审批项；相机相关的 `FrameServer`、`FrameServerMonitor`、`LicenseManager`、`InstallService`、`ClipSVC` 保持 Manual 按需启动，不会被禁用。`Fix-Camera.ps1` 用于恢复相机服务，`Restore-DeepClean.ps1` 用于整体恢复。两个脚本都需要管理员权限，可通过 `SuperPowerBackground` 任务或管理员 PowerShell 运行。
 
-保留音频、蓝牙、WLAN、打印、显示/触摸板、相机、Defender、Office 服务、Kimi 和 UU 夜间。`DoSvc` 与 `ClipSVC` 受 Windows 保护，只能停止，不能禁用。
+保留音频、蓝牙、WLAN、打印、显示/触摸板、相机、Defender、Office 服务、Kimi 和 UU 24 小时。`DoSvc` 与 `ClipSVC` 受 Windows 保护，只能停止，不能禁用。
 
 ## 构建
 

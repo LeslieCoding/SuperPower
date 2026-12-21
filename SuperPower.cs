@@ -13,8 +13,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("SuperPower")]
 [assembly: System.Reflection.AssemblyDescription("Windows super power saving mode")]
 [assembly: System.Reflection.AssemblyProduct("SuperPower")]
-[assembly: System.Reflection.AssemblyVersion("1.0.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.3.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.4.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.4.0")]
 
 namespace SuperPower
 {
@@ -760,22 +760,16 @@ namespace SuperPower
             }
         }
 
-        private static bool IsNightWindow()
-        {
-            int hour = DateTime.Now.Hour;
-            return hour >= 22 || hour < 8;
-        }
-
         private int KillUserBackgroundProcesses()
         {
             int killed = 0;
-            bool night = IsNightWindow();
             List<string> names = new List<string>();
             foreach (Process p in Process.GetProcesses())
             {
                 try
                 {
                     string name = p.ProcessName;
+                    if (name.StartsWith("GameViewer", StringComparison.OrdinalIgnoreCase)) continue;
                     bool matched = false;
                     foreach (string target in BgProcessNames)
                     {
@@ -785,10 +779,7 @@ namespace SuperPower
                             break;
                         }
                     }
-                    if (!matched && name.StartsWith("GameViewer", StringComparison.OrdinalIgnoreCase)) matched = true;
                     if (!matched) continue;
-                    if (name.Equals("GameViewerService", StringComparison.OrdinalIgnoreCase)) continue;
-                    if (night && name.StartsWith("GameViewer", StringComparison.OrdinalIgnoreCase)) continue;
                     p.Kill();
                     killed++;
                     names.Add(name);
